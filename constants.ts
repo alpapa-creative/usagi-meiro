@@ -17,10 +17,10 @@ export const COLORS = {
 
 // Gameplay configuration
 export const MAZE_CONFIG = {
-  pathWidth: 70,        // Slightly wider for dirt road look
-  traceWidth: 25,       // The user's drawing width
-  tolerance: 40,        // How far from center line is allowed
-  nodeRadius: 30,       // Start/Goal circle size
+  pathWidth: 50,        
+  traceWidth: 20,       
+  tolerance: 35,        
+  nodeRadius: 25,       
 };
 
 // Helper to center X
@@ -32,38 +32,68 @@ export const LEVELS: Point[][] = [
     { x: cx, y: 80 },
     { x: cx, y: 420 }
   ],
-  // Level 2: Simple Angle (くの字)
-  [
-    { x: 80, y: 80 },
-    { x: 270, y: 250 },
-    { x: 80, y: 420 }
-  ],
-  // Level 3: ZigZag (ギザギザ)
-  [
-    { x: 80, y: 80 },
-    { x: 270, y: 165 },
-    { x: 80, y: 250 },
-    { x: 270, y: 335 },
-    { x: 80, y: 420 }
-  ],
-  // Level 4: Curve approximation (曲線)
+  // Level 2: Simple Curve (ゆるやかなカーブ)
   [
     { x: 80, y: 80 },
     { x: 120, y: 80 },
-    { x: 270, y: 150 },
-    { x: 270, y: 350 },
+    { x: 270, y: 250 },
     { x: 120, y: 420 },
     { x: 80, y: 420 }
   ],
-  // Level 5: Long Winding (うねうね)
+  // Level 3: ZigZag (ギザギザ - 間隔広め)
+  // 道が絶対にくっつかないように縦の間隔を確保 (Y軸の差分を大きく)
   [
-    { x: 50, y: 80 },
-    { x: 300, y: 80 },
-    { x: 300, y: 200 },
-    { x: 50, y: 200 },
-    { x: 50, y: 320 },
-    { x: 300, y: 320 },
-    { x: 300, y: 420 },
-    { x: 175, y: 420 } // Goal in center bottom
+    { x: 80, y: 80 },
+    { x: 270, y: 200 }, // 120px down
+    { x: 80, y: 320 },  // 120px down
+    { x: 270, y: 440 }  // 120px down
+  ],
+  // Level 4: Square 'C' (四角いCの字)
+  [
+    { x: 60, y: 100 },
+    { x: 290, y: 100 },
+    { x: 290, y: 400 },
+    { x: 60, y: 400 } 
+  ],
+  // Level 5: Triangle (三角山)
+  [
+    { x: 60, y: 400 },   
+    { x: cx, y: 80 },    
+    { x: 290, y: 400 }   
+  ],
+  // Level 6: Winding Road (うねうね道)
+  // Yの間隔を広げてくっつき防止 (Y差分 100px以上確保)
+  [
+    { x: 60, y: 80 },
+    { x: 290, y: 80 },
+    { x: 290, y: 200 },
+    { x: 60, y: 200 },
+    { x: 60, y: 320 },
+    { x: 290, y: 320 },
+    { x: 290, y: 440 }
+  ],
+  // Level 7: Spiral-ish (ぐるっと回る)
+  // 内側の道と外側の道がくっつかないよう間隔調整
+  [
+    { x: 40, y: 50 },
+    { x: 310, y: 50 },
+    { x: 310, y: 450 },
+    { x: 40, y: 450 },
+    { x: 40, y: 150 },
+    { x: 220, y: 150 }, // 内側へ
+    { x: 220, y: 350 },
+    { x: 130, y: 350 } 
+  ],
+  // Level 8: The Snake (ぐにゃぐにゃ超難関)
+  // 縦方向の間隔を広げて(60pxくらい)、絶対にくっつかないようにする
+  [
+    { x: cx, y: 40 },
+    { x: 40, y: 90 },   // Y+50
+    { x: 310, y: 150 }, // Y+60 (間隔広め)
+    { x: 40, y: 210 },  // Y+60
+    { x: 310, y: 270 }, // Y+60
+    { x: 40, y: 330 },  // Y+60
+    { x: 310, y: 390 }, // Y+60
+    { x: cx, y: 450 }   // Y+60
   ]
 ];

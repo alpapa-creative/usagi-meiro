@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Point, GameStatus, Particle } from '../types';
 import { COLORS, MAZE_CONFIG, CANVAS_WIDTH, CANVAS_HEIGHT } from '../constants';
 import { getDistance, isPointOnPath } from '../utils/math';
-import { createFireworks, updateParticles, drawParticles } from '../utils/fireworks';
+import { createFireworks, createSparkles, updateParticles, drawParticles } from '../utils/fireworks';
 
 interface MazeGameProps {
   path: Point[];
@@ -92,52 +92,43 @@ const MazeGame: React.FC<MazeGameProps> = ({ path, onComplete }) => {
         else ctx.lineTo(p.x, p.y);
       });
       ctx.stroke();
-      
-      // Draw brush tip
-      const lastP = userPath[userPath.length - 1];
-      ctx.fillStyle = COLORS.trace;
-      ctx.beginPath();
-      ctx.arc(lastP.x, lastP.y, MAZE_CONFIG.traceWidth / 2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Resume Indicator (Pulse) if paused/idle and incomplete
-      if (status === GameStatus.IDLE && userPath.length > 0) {
-         const time = Date.now() / 300; // Speed of pulse
-         const scale = 1 + Math.sin(time) * 0.2; // Pulse size
-         
-         ctx.save();
-         ctx.fillStyle = COLORS.trace;
-         ctx.globalAlpha = 0.4;
-         ctx.beginPath();
-         ctx.arc(lastP.x, lastP.y, (MAZE_CONFIG.traceWidth) * scale, 0, Math.PI * 2);
-         ctx.fill();
-         ctx.restore();
-         
-         // Draw small "Resume" text or dot
-         ctx.fillStyle = '#ffffff';
-         ctx.font = '12px Arial';
-         ctx.textAlign = 'center';
-         ctx.textBaseline = 'middle';
-         // ctx.fillText('ここから', lastP.x, lastP.y - 25);
-      }
     }
 
-    // 3. Draw Start and Goal (Characters on TOP)
+    // 3. Draw Characters (Start/Goal/Current Rabbit)
     const startPoint = path[0];
     const endPoint = path[path.length - 1];
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // Start (Rabbit)
+    // Start Marker (Home) - Only draw if rabbit has moved away significantly
+    if (userPath.length > 5) {
+         ctx.font = '30px Arial';
+         ctx.fillText('🏠', startPoint.x, startPoint.y + 2);
+    }
+
+    // Goal (Carrot)
     ctx.font = '50px Arial';
     ctx.shadowColor = 'rgba(0,0,0,0.2)';
     ctx.shadowBlur = 5;
-    ctx.fillText('🐰', startPoint.x, startPoint.y + 2); 
-
-    // Goal (Carrot)
     ctx.fillText('🥕', endPoint.x, endPoint.y + 2);
     
+    // Current Rabbit Position
+    let rabbitPos = startPoint;
+    if (userPath.length > 0) {
+        rabbitPos = userPath[userPath.length - 1];
+    }
+
+    // Rabbit Animation: Bounce
+    // Always bounce a little to look alive
+    const time = Date.now();
+    const bounce = Math.abs(Math.sin(time / 200)) * 8; 
+    
+    // Draw Rabbit
+    ctx.font = '60px Arial';
+    // Add a little tilt if moving? (Simplified for now)
+    ctx.fillText('🐰', rabbitPos.x, rabbitPos.y - 10 - bounce); 
+
     ctx.shadowBlur = 0; // Reset shadow
 
     // 4. Warning Effect (Red Flash)
@@ -146,8 +137,8 @@ const MazeGame: React.FC<MazeGameProps> = ({ path, onComplete }) => {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // 5. Draw Fireworks
-    if (status === GameStatus.WON) {
+    // 5. Draw Fireworks / Sparkles
+    if (particlesRef.current.length > 0) {
        particlesRef.current = updateParticles(particlesRef.current);
        drawParticles(ctx, particlesRef.current);
     }
@@ -206,7 +197,7 @@ const MazeGame: React.FC<MazeGameProps> = ({ path, onComplete }) => {
     const pos = getTouchPos(e);
     const startNode = path[0];
     
-    // 1. New Game / Reset: Touch Start (Rabbit)
+    // 1. New Game / Reset: Touch Start (Rabbit or Home)
     // Allow resetting even if mid-game if they go back to start
     if (getDistance(pos, startNode) < MAZE_CONFIG.nodeRadius + 20) {
       isDrawingRef.current = true;
@@ -215,7 +206,7 @@ const MazeGame: React.FC<MazeGameProps> = ({ path, onComplete }) => {
       return;
     }
 
-    // 2. Resume: Touch endpoint of current path
+    // 2. Resume: Touch endpoint of current path (Rabbit)
     if (userPath.length > 0) {
         const lastPoint = userPath[userPath.length - 1];
         // Allow a generous hit area for toddlers
@@ -237,8 +228,7 @@ const MazeGame: React.FC<MazeGameProps> = ({ path, onComplete }) => {
     if (userPath.length > 0) {
         const lastP = userPath[userPath.length - 1];
         if (getDistance(pos, lastP) > 60) {
-            // Too far jumped, probably accidentally touched elsewhere or went wildly out
-            // Don't add point, maybe stop drawing or just ignore
+            // Too far jumped
             return;
         }
     }
@@ -248,11 +238,14 @@ const MazeGame: React.FC<MazeGameProps> = ({ path, onComplete }) => {
     
     if (!isOnRoad) {
       triggerWarning();
-      // Stop adding points to the path, effectively blocking movement
       return; 
     }
 
     setUserPath(prev => [...prev, pos]);
+    
+    // Add sparkles while drawing
+    const newSparkles = createSparkles(pos.x, pos.y);
+    particlesRef.current.push(...newSparkles);
 
     // 2. Goal Check
     const goalNode = path[path.length - 1];
@@ -276,6 +269,7 @@ const MazeGame: React.FC<MazeGameProps> = ({ path, onComplete }) => {
     // Trigger fireworks
     const goal = path[path.length - 1];
     particlesRef.current = [
+        ...particlesRef.current,
         ...createFireworks(goal.x, goal.y, 60),
         ...createFireworks(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 60)
     ];
